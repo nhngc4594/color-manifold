@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Emergent Color Manifold</title>
+<style>
+body {
+font-family: Arial, sans-serif;
+text-align: center;
+background: #f4f4f4;
+}
+
+.container {
+width: 800px;
+margin: auto;
+}
+
+canvas {
+background: white;
+border: 1px solid #ccc;
+margin-bottom: 10px;
+}
+
+.slider {
+width: 600px;
+}
+
+.color-box {
+width: 200px;
+height: 200px;
+margin: 20px auto;
+border: 2px solid #333;
+}
+</style>
+</head>
+<body>
+
+<h2>Emergent Representation: Yellow + Blue → Output</h2>
+
+<div class="container">
+
+<h3>Yellow Spectrum</h3>
+<canvas id="yellowCanvas" width="700" height="200"></canvas>
+<input id="yellowSlider" type="range" min="0" max="100" value="50" class="slider">
+
+<h3>Blue Spectrum</h3>
+<canvas id="blueCanvas" width="700" height="200"></canvas>
+<input id="blueSlider" type="range" min="0" max="100" value="50" class="slider">
+
+<h3>Green Manifold (Output)</h3>
+<canvas id="greenCanvas" width="700" height="200"></canvas>
+
+<div class="color-box" id="outputColor"></div>
+
+</div>
+
+<script>
+const yellowRange = [30, 90]; // orange → yellow-green
+const blueRange = [150, 270]; // blue-green → violet
+const greenRange = [90, 150]; // green spectrum
+
+function gaussian(x, mean=0.5, std=0.15) {
+return Math.exp(-Math.pow(x-mean,2)/(2*std*std));
+}
+
+function drawBell(canvas, hueRange, sliderValue) {
+const ctx = canvas.getContext("2d");
+const w = canvas.width;
+const h = canvas.height;
+ctx.clearRect(0,0,w,h);
+
+for (let i=0; i<w; i++) {
+const t = i/w;
+const hue = hueRange[0] + t*(hueRange[1]-hueRange[0]);
+const g = gaussian(t);
+const y = h - g*h*0.8;
+
+ctx.fillStyle = `hsl(${hue}, 80%, 50%)`;
+ctx.fillRect(i, y, 1, h-y);
+}
+
+const sliderT = sliderValue/100;
+const xPos = sliderT * w;
+const gVal = gaussian(sliderT);
+const yPos = h - gVal*h*0.8;
+
+// vertical line
+ctx.strokeStyle = "black";
+ctx.beginPath();
+ctx.moveTo(xPos, 0);
+ctx.lineTo(xPos, h);
+ctx.stroke();
+
+// horizontal line
+ctx.beginPath();
+ctx.moveTo(0, yPos);
+ctx.lineTo(w, yPos);
+ctx.stroke();
+
+// dot
+ctx.beginPath();
+ctx.arc(xPos, yPos, 6, 0, Math.PI*2);
+ctx.fillStyle = "black";
+ctx.fill();
+}
+
+function circularAverage(h1, h2) {
+const r1 = h1 * Math.PI/180;
+const r2 = h2 * Math.PI/180;
+
+const x = Math.cos(r1) + Math.cos(r2);
+const y = Math.sin(r1) + Math.sin(r2);
+
+let angle = Math.atan2(y,x) * 180/Math.PI;
+if (angle < 0) angle += 360;
+return angle;
+}
+
+function update() {
+const yVal = yellowSlider.value;
+const bVal = blueSlider.value;
+
+const yHue = yellowRange[0] + (yVal/100)*(yellowRange[1]-yellowRange[0]);
+const bHue = blueRange[0] + (bVal/100)*(blueRange[1]-blueRange[0]);
+
+const mixedHue = circularAverage(yHue, bHue);
+
+drawBell(yellowCanvas, yellowRange, yVal);
+drawBell(blueCanvas, blueRange, bVal);
+
+// For green canvas, map mixed hue position relative to greenRange
+let greenPosition;
+if (mixedHue < greenRange[0] || mixedHue > greenRange[1]) {
+greenPosition = 0; // outside range (visual only)
+} else {
+greenPosition = 100*(mixedHue-greenRange[0])/(greenRange[1]-greenRange[0]);
+}
+
+drawBell(greenCanvas, greenRange, greenPosition);
+
+outputColor.style.background = `hsl(${mixedHue}, 80%, 50%)`;
+}
+
+yellowSlider.addEventListener("input", update);
+blueSlider.addEventListener("input", update);
+
+update();
+</script>
+
+</body>
+</html>
